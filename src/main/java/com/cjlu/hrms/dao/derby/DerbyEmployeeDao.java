@@ -8,7 +8,9 @@ import com.cjlu.hrms.model.Employee;
 import javax.sql.DataSource;
 import java.math.BigDecimal;
 import java.sql.Date;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 /** Derby implementation of {@link EmployeeDao}. */
@@ -41,18 +43,21 @@ public class DerbyEmployeeDao extends AbstractDerbyDao implements EmployeeDao {
 
     @Override
     public List<Employee> search(String keyword, String departmentId) {
-        String sql = "SELECT " + COLUMNS + " FROM employee WHERE 1 = 1";
+        StringBuilder sql = new StringBuilder("SELECT " + COLUMNS + " FROM employee WHERE 1 = 1");
+        List<Object> parameters = new ArrayList<>();
         if (departmentId != null && !departmentId.isBlank()) {
-            sql += " AND department_id = '" + departmentId.trim() + "'";
+            sql.append(" AND department_id = ?");
+            parameters.add(departmentId.trim());
         }
         if (keyword != null && !keyword.isBlank()) {
-            String needle = keyword.trim();
-            sql += " AND (UPPER(name) LIKE UPPER('%" + needle + "%')"
-                    + " OR UPPER(employee_no) LIKE UPPER('%" + needle + "%')"
-                    + " OR UPPER(position) LIKE UPPER('%" + needle + "%'))";
+            sql.append(" AND (UPPER(name) LIKE ? OR UPPER(employee_no) LIKE ? OR UPPER(position) LIKE ?)");
+            String pattern = "%" + keyword.trim().toUpperCase(Locale.ROOT) + "%";
+            parameters.add(pattern);
+            parameters.add(pattern);
+            parameters.add(pattern);
         }
-        sql += " ORDER BY employee_no";
-        return query(sql, EmployeeFactory::fromRow);
+        sql.append(" ORDER BY employee_no");
+        return query(sql.toString(), EmployeeFactory::fromRow, parameters.toArray());
     }
 
     @Override
